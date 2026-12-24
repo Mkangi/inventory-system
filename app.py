@@ -272,6 +272,21 @@ def handle_request(req_id, action):
     conn.commit()
     conn.close()
     return redirect(url_for('dashboard'))
+  import traceback
+
+try:
+    init_db()
+except Exception as e:
+    print(f"init_db warning: {e}")
+
+
+@app.errorhandler(500)
+def handle_500(error):
+    tb = traceback.format_exc()
+    print(tb)
+    if os.environ.get('SHOW_DEBUG_500') == '1':
+        return f"<pre>{tb}</pre>", 500
+    return "Internal Server Error", 500  
 
 if __name__ == '__main__':
     app.run(debug=True)
