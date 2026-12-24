@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8">
+  <title>Jisajili - Inventory System</title>
+</head>
+<body>
+  <h2>Tengeneza Akaunti (User)</h2>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <p><strong>{{ msg }}</strong></p>
+    {% endfor %}
+  {% endwith %}
+  <form method="post">
+    <label>Username:</label><br>
+    <input type="text" name="username" required><br><br>
+    <label>Password:</label><br>
+    <input type="password" name="password" required><br><br>
+    <button type="submit">Jisajili</button>
+  </form>
+  <p>Tayari una akaunti? <a href="{{ url_for('login') }}">Ingia hapa</a></p>
+</body>
+</html>
