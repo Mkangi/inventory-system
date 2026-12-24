@@ -24,7 +24,9 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user'
+
         )
     ''')
     cur.execute('''
@@ -163,12 +165,101 @@ def adjust_item(item_id):
 
 @app.route('/items/<int:item_id>/delete', methods=['POST'])
 @login_required
+@admin_required
 def delete_item(item_id):
     conn = get_db()
     conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
     conn.commit()
     conn.close()
     flash('Item deleted.', 'info')
+    return redirect(url_for('dashboard'))
+    from functools import wraps
+
+
+def admin_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not current_user.is_authenticated or getattr(current_user, 'role', 'user') != 'admin':
+            flash('Ruhusa hii ni ya Admin pekee.', 'danger')
+            return redirect(url_for('dashboard'))
+        return f(*args, **kwargs)
+    return decorated
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        if not username or not password:
+            flash('Jaza username na password.', 'danger')
+            return redirect(url_for('register'))
+
+        conn = get_db()
+        existing = conn.execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone()
+        if existing:
+            conn.close()
+            flash('Username tayari inatumika.', 'danger')
+            return redirect(url_for('register'))
+
+        pw_hash = generate_password_hash(password)
+        conn.execute(
+            'INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
+            (username, pw_hash, 'user'),
+        )
+        conn.commit()
+        conn.close()
+        flash('Akaunti imeundwa. Ingia sasa.', 'success')
+        return redirect(url_for('login'))
+    return render_template('register.html')
+
+
+@app.route('/request/<int:item_id>', methods=['POST'])
+@login_required
+def request_item(item_id):
+    quantity = int(request.form.get('quantity', 1))
+    if quantity < 1:
+        flash('Idadi lazima iwe 1 au zaidi.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    conn = get_db()
+    conn.execute(
+        '''
+        INSERT INTO order_requests (user_id, product_id, quantity, status, created_at)
+        VALUES (?, ?, ?, 'Pending', ?)
+        ''',
+        (current_user.id, item_id, quantity, datetime.utcnow().isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    flash('Ombi lako limetumwa.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/requests/<int:req_id>/<action>', methods=['POST'])
+@login_required
+@admin_required
+def handle_request(req_id, action):
+    conn = get_db()
+    req = conn.execute('SELECT * FROM order_requests WHERE id = ?', (req_id,)).fetchone()
+    if not req:
+        conn.close()
+        flash('Ombi halikupatikana.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    if action == 'approve':
+        conn.execute('UPDATE order_requests SET status = ? WHERE id = ?', ('Approved', req_id))
+        flash('Ombi limeidhinishwa.', 'success')
+    elif action == 'reject':
+        conn.execute('UPDATE order_requests SET status = ? WHERE id = ?', ('Rejected', req_id))
+        flash('Ombi limekataliwa.', 'warning')
+    else:
+        conn.close()
+        flash('Kitendo hakitambuliki.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    conn.commit()
+    conn.close()
     return redirect(url_for('dashboard'))
 
 if __name__ == '__main__':
