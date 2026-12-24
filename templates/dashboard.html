@@ -22,6 +22,42 @@
         </div>
       {% endif %}
     {% endwith %}
+    {% if current_user.role != 'admin' %}
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header bg-primary text-white">
+      <strong>Tuma Ombi la Oda (Order Request)</strong>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('create_order_request') }}" class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label">Chagua Bidhaa</label>
+          <select name="item_id" class="form-select" required>
+            <option value="">-- Chagua bidhaa --</option>
+            {% for item in items %}
+              <option value="{{ item['id'] }}">
+                {{ item['sku'] }} - {{ item['name'] }} (Stock: {{ item['qty'] }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Idadi (Qty)</label>
+          <input type="number" name="qty" min="1" class="form-control" placeholder="mf. 2" required>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Maelezo / Sababu (Hiari)</label>
+          <input type="text" name="note" class="form-control" placeholder="mf. Kwa tawi la Mbeya">
+        </div>
+
+        <div class="col-12">
+          <button type="submit" class="btn btn-success">Wasilisha Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endif %}
 
     <div class="card shadow-sm mb-4">
       <div class="card-body">
