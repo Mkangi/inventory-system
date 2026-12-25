@@ -1,4 +1,5 @@
 import os
+import traceback
 import sqlite3
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash
@@ -9,11 +10,14 @@ app = Flask(__name__)
 from functools import wraps
 from flask import abort
 from flask_login import current_user
-
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not current_user.is_authenticated or getattr(current_user, "role", None) != "admin":
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated_function
+
             abort(403)
         return f(*args, **kwargs)
     return decorated_function
