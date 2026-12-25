@@ -242,8 +242,25 @@
       </table>
     </div>
   </div>
-{% endif %} 
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+  <div class="card mt-4">
+  <div class="card-body">
+    <h5 class="card-title mb-3">Request Order</h5>
+    <form method="POST" action="{{ url_for('request_item', item_id=1) }}" onsubmit="this.action = this.action.replace('/1', '/' + document.getElementById('request_item_id').value);" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label for="request_item_id" class="form-label">Item</label>
+        <select id="request_item_id" class="form-select" required>
+          {% for item in items %}
+            <option value="{{ item.id }}">{{ item.sku }} - {{ item.name }} (Qty: {{ item.qty }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="request_quantity" class="form-label">Quantity</label>
+        <input id="request_quantity" type="number" name="quantity" min="1" value="1" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">Submit Request</button>
+      </div>
+    </form>
+  </div>
+</div>
